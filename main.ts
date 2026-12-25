@@ -1,13 +1,15 @@
-let retning = 0
-let fase = 0
-function setSpoler(p13: number, p14: number, p15: number, p16: number) {
+function setSpoler (p13: number, p14: number, p15: number, p16: number) {
     pins.digitalWritePin(DigitalPin.P13, p13)
     pins.digitalWritePin(DigitalPin.P14, p14)
     pins.digitalWritePin(DigitalPin.P15, p15)
     pins.digitalWritePin(DigitalPin.P16, p16)
 }
-
-function runMotor(dir: number) {
+function ventPaSlipp () {
+    while (input.buttonIsPressed(Button.A) || input.buttonIsPressed(Button.B)) {
+        basic.pause(10)
+    }
+}
+function runMotor (dir: number) {
     fase = (fase + dir + 4) % 4
     if (fase == 0) {
         setSpoler(1, 1, 0, 0)
@@ -18,23 +20,20 @@ function runMotor(dir: number) {
     } else {
         setSpoler(1, 0, 0, 1)
     }
-    control.waitMicros(Math.map(pins.analogReadPin(AnalogPin.P0), 0, 1023, 10000, 1500))
+    control.waitMicros(Math.map(pins.analogReadPin(AnalogPin.P1), 0, 1023, 10000, 1500))
 }
-
-function ventPaSlipp() {
-    while (input.buttonIsPressed(Button.A) || input.buttonIsPressed(Button.B)) {
-        basic.pause(10)
+function showSpeed () {
+    speed = Math.round(Math.map(pins.analogReadPin(AnalogPin.P1), 0, 1023, 1, 9))
+    if (speed != lastSpeed) {
+        lastSpeed = speed
+        basic.showNumber(speed, 1)
     }
 }
-
-function showSpeed() {
-    led.plotBarGraph(
-        pins.analogReadPin(AnalogPin.P0),
-        1023,
-        false
-    )
-}
-
+let retning = 0
+let speed = 0
+let fase = 0
+let lastSpeed = 0
+lastSpeed = -1
 basic.forever(function () {
     showSpeed()
     if (input.buttonIsPressed(Button.A)) {
@@ -47,12 +46,13 @@ basic.forever(function () {
     if (retning != 0) {
         ventPaSlipp()
         while (!(input.buttonIsPressed(Button.A) || input.buttonIsPressed(Button.B))) {
-            showSpeed()
-            for (let i = 0; i < 4; i++) {
+            for (let index = 0; index < 4; index++) {
                 runMotor(retning)
             }
+            showSpeed()
         }
         setSpoler(0, 0, 0, 0)
+        lastSpeed = -1
         ventPaSlipp()
     }
 })
